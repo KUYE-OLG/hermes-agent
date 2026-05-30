@@ -1105,6 +1105,17 @@ def _resolve_runtime_agent_kwargs() -> dict:
     except Exception as exc:
         raise RuntimeError(format_runtime_provider_error(exc)) from exc
 
+    # If api_key is empty, try fallback before returning invalid credentials
+    if not runtime.get("api_key"):
+        logger.warning(
+            "Primary provider %s has no api_key — trying fallback",
+            runtime.get("provider"),
+        )
+        fb_config = _try_resolve_fallback_provider()
+        if fb_config is not None:
+            return fb_config
+        # Fallback also empty — proceed with primary (will fail at API call with a clear error)
+
     return {
         "api_key": runtime.get("api_key"),
         "base_url": runtime.get("base_url"),
